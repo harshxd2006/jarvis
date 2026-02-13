@@ -16,7 +16,7 @@ class AIEngine:
         # =============================================
         # YOUR API KEY - PASTE YOUR REAL KEY BELOW
         # =============================================
-        self.api_key = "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"
+        self.api_key = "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"
         # =============================================
 
         # Check environment variable as backup
