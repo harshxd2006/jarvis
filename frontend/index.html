@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S - AI Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* ============================================
+           ROOT VARIABLES & RESET
+           ============================================ */
+        :root {
+            --primary: #00d4ff;
+            --primary-dim: #00d4ff22;
+            --primary-mid: #00d4ff44;
+            --secondary: #0affef;
+            --accent: #7b61ff;
+            --accent2: #ff6b6b;
+            --success: #00ff88;
+            --warning: #ffc800;
+            --bg-dark: #0a0e17;
+            --bg-card: #0d1321;
+            --bg-card2: #111827;
+            --border: #1e3a5f;
+            --border-dim: #152238;
+            --text: #e0e6ed;
+            --text-dim: #5a6a7a;
+            --glow: 0 0 20px rgba(0, 212, 255, 0.3);
+            --glow-strong: 0 0 40px rgba(0, 212, 255, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        *::-webkit-scrollbar {
+            width: 4px;
+        }
+        *::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        *::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 10px;
+        }
+        *::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-dim);
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+            user-select: none;
+        }
+
+        /* ============================================
+           ANIMATED BACKGROUND
+           ============================================ */
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+        }
+        @keyframes gridMove {
+            0% { transform: translate(0,0); }
+            100% { transform: translate(50px,50px); }
+        }
+
+        .bg-particles {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .particle {
+            position: absolute;
+            width: 2px; height: 2px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: floatUp linear infinite;
+            opacity: 0;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+        }
+
+        .scan-line {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            z-index: 0;
+            animation: scanLine 8s linear infinite;
+            opacity: 0.2;
+            pointer-events: none;
+        }
+        @keyframes scanLine {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        /* ============================================
+           MAIN LAYOUT
+           ============================================ */
+        .app-container {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 65px 1fr;
+            grid-template-rows: 55px 1fr;
+            height: 100vh;
+        }
+
+        /* ============================================
+           TOP BAR
+           ============================================ */
+        .top-bar {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            background: linear-gradient(180deg, rgba(13,19,33,0.97), rgba(13,19,33,0.8));
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            -webkit-app-region: drag;
+            z-index: 10;
+        }
+
+        .top-bar button, .top-bar input, .top-bar a, .top-bar .user-avatar {
+            -webkit-app-region: no-drag;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-hex {
+            width: 36px; height: 36px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .logo-hex svg {
+            position: absolute;
+            width: 100%; height: 100%;
+            animation: logoRotate 10s linear infinite;
+        }
+        @keyframes logoRotate {
+            to { transform: rotate(360deg); }
+        }
+        .logo-hex .logo-icon {
+            font-size: 15px;
+            color: var(--primary);
+            z-index: 1;
+            filter: drop-shadow(0 0 5px rgba(0,212,255,0.5));
+        }
+        .logo-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .logo-version {
+            font-size: 9px;
+            color: var(--text-dim);
+            font-family: 'Share Tech Mono', monospace;
+            letter-spacing: 1.5px;
+        }
+
+        .top-bar-center {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+        .status-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 8px rgba(0,255,136,0.4);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%,100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        .top-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .top-btn {
+            width: 34px; height: 34px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-dim);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .top-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            box-shadow: var(--glow);
+        }
+        .top-btn .badge {
+            position: absolute;
+            top: -3px; right: -3px;
+            width: 14px; height: 14px;
+            border-radius: 50%;
+            background: var(--accent2);
+            font-size: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 7px;
+            margin-left: 12px;
+            padding-left: 12px;
+            border-left: 1px solid var(--border-dim);
+        }
+        .win-btn {
+            width: 13px; height: 13px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            opacity: 0.8;
+        }
+        .win-btn:hover { opacity: 1; transform: scale(1.15); }
+        .win-btn.minimize { background: var(--warning); }
+        .win-btn.maximize { background: var(--success); }
+        .win-btn.close-x { background: var(--accent2); }
+
+        .user-avatar {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            border: 1.5px solid var(--primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary-dim);
+            color: var(--primary);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            transition: all 0.3s;
+        }
+        .user-avatar:hover { box-shadow: var(--glow); }
+
+        /* ============================================
+           SIDEBAR
+           ============================================ */
+        .sidebar {
+            background: rgba(13,19,33,0.97);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px 0;
+            gap: 4px;
+            backdrop-filter: blur(20px);
+        }
+        .nav-btn {
+            width: 44px; height: 44px;
+            border-radius: 11px;
+            border: none;
+            background: transparent;
+            color: var(--text-dim);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .nav-btn::before {
+            content: '';
+            position: absolute;
+            left: -10px;
+            width: 3px; height: 0;
+            background: var(--primary);
+            border-radius: 0 3px 3px 0;
+            transition: height 0.3s;
+        }
+        .nav-btn:hover {
+            color: var(--primary);
+            background: var(--primary-dim);
+        }
+        .nav-btn.active {
+            color: var(--primary);
+            background: rgba(0,212,255,0.1);
+        }
+        .nav-btn.active::before { height: 22px; }
+
+        .nav-tooltip {
+            display: none;
+            position: absolute;
+            left: 52px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 4px 11px;
+            border-radius: 6px;
+            font-size: 11px;
+            white-space: nowrap;
+            z-index: 100;
+            font-family: 'Rajdhani', sans-serif;
+            color: var(--text);
+            box-shadow: var(--glow);
+        }
+        .nav-btn:hover .nav-tooltip { display: block; }
+
+        .nav-spacer { flex: 1; }
+
+        .nav-divider {
+            width: 30px;
+            height: 1px;
+            background: var(--border-dim);
+            margin: 6px 0;
+        }
+
+        /* ============================================
+           MAIN CONTENT
+           ============================================ */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 310px;
+            overflow: hidden;
+        }
+
+        /* ============================================
+           CHAT AREA
+           ============================================ */
+        .chat-area {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .chat-header {
+            padding: 12px 22px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(13,19,33,0.5);
+            backdrop-filter: blur(10px);
+        }
+        .chat-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .ai-avatar-container { position: relative; }
+        .ai-avatar {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-dim), rgba(123,97,255,0.15));
+            border: 1.5px solid var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: avatarGlow 3s ease-in-out infinite;
+        }
+        @keyframes avatarGlow {
+            0%,100% { box-shadow: 0 0 12px rgba(0,212,255,0.2); }
+            50% { box-shadow: 0 0 25px rgba(0,212,255,0.5); }
+        }
+        .ai-avatar i { font-size: 17px; color: var(--primary); }
+        .ai-status-ring {
+            position: absolute;
+            top: -3px; left: -3px; right: -3px; bottom: -3px;
+            border-radius: 50%;
+            border: 1px solid transparent;
+            border-top-color: var(--secondary);
+            animation: spin 3s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .chat-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+        .chat-subtitle {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .chat-header-actions {
+            display: flex;
+            gap: 7px;
+        }
+        .header-btn {
+            padding: 5px 13px;
+            border-radius: 7px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-dim);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .header-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* ============================================
+           MESSAGES
+           ============================================ */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 18px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            display: flex;
+            gap: 11px;
+            max-width: 85%;
+            animation: messageIn 0.4s ease-out;
+        }
+        @keyframes messageIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .msg-avatar {
+            width: 32px; height: 32px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 13px;
+        }
+        .message.ai .msg-avatar {
+            background: linear-gradient(135deg, var(--primary-dim), rgba(123,97,255,0.12));
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+        .message.user .msg-avatar {
+            background: linear-gradient(135deg, rgba(123,97,255,0.15), rgba(255,107,107,0.1));
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+
+        .msg-content { flex: 1; }
+        .msg-bubble {
+            padding: 13px 17px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+        .message.ai .msg-bubble {
+            background: linear-gradient(135deg, rgba(0,212,255,0.07), rgba(13,19,33,0.9));
+            border: 1px solid rgba(0,212,255,0.12);
+            border-top-left-radius: 3px;
+        }
+        .message.user .msg-bubble {
+            background: linear-gradient(135deg, rgba(123,97,255,0.12), rgba(123,97,255,0.04));
+            border: 1px solid rgba(123,97,255,0.15);
+            border-top-right-radius: 3px;
+        }
+
+        .msg-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 5px;
+            padding: 0 4px;
+            flex-wrap: wrap;
+        }
+        .msg-time {
+            font-size: 10px;
+            color: var(--text-dim);
+            font-family: 'Share Tech Mono', monospace;
+        }
+        .msg-actions {
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .message:hover .msg-actions { opacity: 1; }
+
+        .msg-action-btn {
+            width: 23px; height: 23px;
+            border-radius: 5px;
+            border: none;
+            background: rgba(255,255,255,0.04);
+            color: var(--text-dim);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            transition: all 0.2s;
+        }
+        .msg-action-btn:hover {
+            background: var(--primary-dim);
+            color: var(--primary);
+        }
+
+        .model-badge {
+            font-size: 9px;
+            padding: 1px 7px;
+            border-radius: 4px;
+            background: rgba(0,212,255,0.06);
+            color: var(--text-dim);
+            font-family: 'Share Tech Mono', monospace;
+            border: 1px solid rgba(0,212,255,0.08);
+        }
+
+        /* Code Block */
+        .code-block {
+            background: #0b0f16;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 13px;
+            background: rgba(30,58,95,0.25);
+            border-bottom: 1px solid var(--border);
+        }
+        .code-lang {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            color: var(--primary);
+            letter-spacing: 1px;
+        }
+        .code-copy-btn {
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            cursor: pointer;
+            font-size: 11px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            transition: all 0.2s;
+            font-family: 'Rajdhani', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .code-copy-btn:hover {
+            color: var(--primary);
+            background: var(--primary-dim);
+        }
+        .code-body {
+            padding: 13px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #a8c8e8;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        /* Welcome Section */
+        .welcome-section {
+            text-align: center;
+            padding: 40px 20px;
+            animation: fadeIn 0.8s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .welcome-orb {
+            width: 90px; height: 90px;
+            margin: 0 auto 22px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--primary-dim), transparent 70%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .welcome-orb::before {
+            content: '';
+            position: absolute;
+            width: 110px; height: 110px;
+            border-radius: 50%;
+            border: 1px solid var(--primary-dim);
+            animation: orbPulse 3s ease-in-out infinite;
+        }
+        .welcome-orb::after {
+            content: '';
+            position: absolute;
+            width: 130px; height: 130px;
+            border-radius: 50%;
+            border: 1px solid rgba(0,212,255,0.08);
+            animation: orbPulse 3s ease-in-out 0.5s infinite;
+        }
+        @keyframes orbPulse {
+            0%,100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.08); opacity: 0.4; }
+        }
+        .welcome-orb i {
+            font-size: 32px;
+            color: var(--primary);
+            filter: drop-shadow(0 0 10px rgba(0,212,255,0.5));
+        }
+        .welcome-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            letter-spacing: 3px;
+        }
+        .welcome-sub {
+            color: var(--text-dim);
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .welcome-api-hint {
+            font-size: 12px;
+            color: var(--warning);
+            margin-bottom: 25px;
+            display: none;
+        }
+        .welcome-api-hint.show { display: block; }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 9px;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+        .quick-action {
+            padding: 14px;
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: rgba(13,19,33,0.5);
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+        }
+        .quick-action:hover {
+            border-color: var(--primary);
+            background: rgba(0,212,255,0.04);
+            transform: translateY(-2px);
+            box-shadow: var(--glow);
+        }
+        .quick-action-icon { font-size: 20px; margin-bottom: 7px; }
+        .quick-action-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+        .quick-action-desc { font-size: 10px; color: var(--text-dim); }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            gap: 11px;
+            max-width: 85%;
+            animation: messageIn 0.4s ease-out;
+        }
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+            padding: 13px 18px;
+            background: linear-gradient(135deg, rgba(0,212,255,0.07), rgba(13,19,33,0.9));
+            border: 1px solid rgba(0,212,255,0.12);
+            border-radius: 14px;
+            border-top-left-radius: 3px;
+        }
+        .typing-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--primary);
+            animation: typingBounce 1.4s ease-in-out infinite;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typingBounce {
+            0%,60%,100% { transform: translateY(0); opacity: 0.3; }
+            30% { transform: translateY(-7px); opacity: 1; }
+        }
+
+        /* ============================================
+           INPUT AREA
+           ============================================ */
+        .input-area {
+            padding: 12px 22px 16px;
+            border-top: 1px solid var(--border);
+            background: rgba(13,19,33,0.7);
+            backdrop-filter: blur(20px);
+        }
+        .input-wrapper {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 6px;
+            transition: all 0.3s;
+        }
+        .input-wrapper:focus-within {
+            border-color: var(--primary);
+            box-shadow: var(--glow);
+        }
+        .input-left-actions {
+            display: flex;
+            gap: 2px;
+        }
+        .input-btn {
+            width: 34px; height: 34px;
+            border-radius: 9px;
+            border: none;
+            background: transparent;
+            color: var(--text-dim);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .input-btn:hover {
+            color: var(--primary);
+            background: var(--primary-dim);
+        }
+
+        .chat-input {
+            flex: 1;
+            background: none;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            resize: none;
+            max-height: 110px;
+            min-height: 34px;
+            line-height: 1.5;
+            padding: 5px 0;
+        }
+        .chat-input::placeholder { color: var(--text-dim); }
+
+        .send-btn {
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+        .send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0,212,255,0.4);
+        }
+        .send-btn:active { transform: scale(0.95); }
+
+        .input-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 7px;
+            padding: 0 4px;
+        }
+        .model-selector {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-dim);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .model-selector:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .char-count {
+            font-size: 10px;
+            color: var(--text-dim);
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        /* ============================================
+           RIGHT PANEL
+           ============================================ */
+        .right-panel {
+            border-left: 1px solid var(--border);
+            background: rgba(13,19,33,0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            backdrop-filter: blur(20px);
+        }
+        .panel-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .panel-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            color: var(--primary);
+        }
+
+        .panel-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+        }
+        .panel-tab {
+            flex: 1;
+            padding: 9px;
+            border: none;
+            background: transparent;
+            color: var(--text-dim);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            letter-spacing: 0.5px;
+        }
+        .panel-tab.active { color: var(--primary); }
+        .panel-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 20%; width: 60%; height: 2px;
+            background: var(--primary);
+            border-radius: 1px;
+        }
+
+        .panel-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .stat-card {
+            padding: 11px;
+            border-radius: 9px;
+            border: 1px solid var(--border-dim);
+            background: rgba(13,19,33,0.6);
+        }
+        .stat-label {
+            font-size: 9px;
+            color: var(--text-dim);
+            font-family: 'Share Tech Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .stat-bar {
+            height: 3px;
+            background: rgba(255,255,255,0.04);
+            border-radius: 2px;
+            margin-top: 7px;
+            overflow: hidden;
+        }
+        .stat-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transition: width 1s ease;
+        }
+
+        /* Section Title */
+        .section-title {
+            font-size: 10px;
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border-dim);
+        }
+
+        /* Neural Wave */
+        .neural-section { margin-bottom: 16px; }
+        .neural-wave {
+            width: 100%;
+            height: 55px;
+            margin-bottom: 8px;
+        }
+
+        /* Activity Log */
+        .activity-log {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .log-entry {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            padding: 7px 9px;
+            border-radius: 7px;
+            background: rgba(13,19,33,0.4);
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+        .log-entry:hover { border-color: var(--border-dim); }
+        .log-icon {
+            width: 26px; height: 26px;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+        .log-icon.success { background: rgba(0,255,136,0.08); color: var(--success); }
+        .log-icon.info { background: var(--primary-dim); color: var(--primary); }
+        .log-icon.warning { background: rgba(255,200,0,0.08); color: var(--warning); }
+
+        .log-text { font-size: 11px; line-height: 1.4; }
+        .log-time { font-size: 9px; color: var(--text-dim); font-family: 'Share Tech Mono', monospace; }
+
+        /* Capabilities */
+        .capabilities {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .capability {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 11px;
+            border-radius: 8px;
+            border: 1px solid var(--border-dim);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .capability:hover {
+            border-color: var(--primary);
+            background: var(--primary-dim);
+        }
+        .cap-icon {
+            width: 30px; height: 30px;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+        }
+        .cap-icon.blue { background: var(--primary-dim); color: var(--primary); }
+        .cap-icon.purple { background: rgba(123,97,255,0.12); color: var(--accent); }
+        .cap-icon.green { background: rgba(0,255,136,0.08); color: var(--success); }
+        .cap-icon.orange { background: rgba(255,150,50,0.08); color: #ff9632; }
+
+        .cap-info { flex: 1; }
+        .cap-name { font-size: 12px; font-weight: 600; }
+        .cap-desc { font-size: 10px; color: var(--text-dim); }
+
+        /* ============================================
+           VOICE MODAL
+           ============================================ */
+        .voice-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1000;
+            background: rgba(10,14,23,0.96);
+            backdrop-filter: blur(30px);
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        .voice-modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .voice-orb {
+            width: 180px; height: 180px;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 35px;
+        }
+        .voice-orb-inner {
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--primary), transparent);
+            animation: orbBreathe 2s ease-in-out infinite;
+            opacity: 0.5;
+        }
+        @keyframes orbBreathe {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+        .voice-orb-ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid var(--primary-dim);
+        }
+        .voice-orb-ring:nth-child(1) { width: 130px; height: 130px; animation: ringPulse 2s ease-in-out infinite; }
+        .voice-orb-ring:nth-child(2) { width: 155px; height: 155px; animation: ringPulse 2s ease-in-out 0.3s infinite; }
+        .voice-orb-ring:nth-child(3) { width: 180px; height: 180px; animation: ringPulse 2s ease-in-out 0.6s infinite; }
+        @keyframes ringPulse {
+            0%,100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.08); opacity: 0.15; }
+        }
+
+        .voice-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15px;
+            letter-spacing: 3px;
+            color: var(--primary);
+            margin-bottom: 25px;
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .audio-visualizer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            height: 30px;
+            margin-bottom: 30px;
+        }
+        .audio-bar {
+            width: 3px;
+            background: var(--primary);
+            border-radius: 2px;
+            animation: audioWave 1.2s ease-in-out infinite;
+        }
+        @keyframes audioWave {
+            0%,100% { height: 5px; }
+            50% { height: 25px; }
+        }
+        .audio-bar:nth-child(1) { animation-delay: 0s; }
+        .audio-bar:nth-child(2) { animation-delay: 0.1s; }
+        .audio-bar:nth-child(3) { animation-delay: 0.2s; }
+        .audio-bar:nth-child(4) { animation-delay: 0.3s; }
+        .audio-bar:nth-child(5) { animation-delay: 0.4s; }
+        .audio-bar:nth-child(6) { animation-delay: 0.3s; }
+        .audio-bar:nth-child(7) { animation-delay: 0.2s; }
+        .audio-bar:nth-child(8) { animation-delay: 0.1s; }
+
+        .voice-close {
+            padding: 9px 28px;
+            border-radius: 22px;
+            border: 1px solid var(--primary);
+            background: transparent;
+            color: var(--primary);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .voice-close:hover {
+            background: var(--primary-dim);
+            box-shadow: var(--glow);
+        }
+
+        /* ============================================
+           SETTINGS PANEL
+           ============================================ */
+        .settings-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 500;
+            background: rgba(10,14,23,0.88);
+            backdrop-filter: blur(15px);
+            justify-content: center;
+            align-items: center;
+        }
+        .settings-overlay.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+        .settings-content {
+            width: 500px;
+            max-height: 82vh;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow-y: auto;
+            box-shadow: 0 0 60px rgba(0,212,255,0.08);
+        }
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border);
+        }
+        .settings-header h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            letter-spacing: 2px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+        .settings-close {
+            width: 30px; height: 30px;
+            border-radius: 7px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-dim);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .settings-close:hover { border-color: var(--accent2); color: var(--accent2); }
+
+        .settings-section {
+            padding: 16px 22px;
+            border-bottom: 1px solid var(--border-dim);
+        }
+        .settings-section .section-title { margin-bottom: 11px; }
+
+        .api-key-row {
+            display: flex;
+            gap: 7px;
+        }
+        .settings-input {
+            flex: 1;
+            padding: 9px 13px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--bg-dark);
+            color: var(--text);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .settings-input:focus { border-color: var(--primary); box-shadow: var(--glow); }
+        .settings-input::placeholder { color: var(--text-dim); }
+
+        .settings-btn {
+            padding: 9px 16px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+        .settings-btn.primary {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .settings-btn.primary:hover {
+            background: var(--primary-dim);
+            box-shadow: var(--glow);
+        }
+        .settings-btn.secondary { color: var(--text-dim); }
+        .settings-btn.secondary:hover { border-color: var(--primary); color: var(--primary); }
+
+        .settings-hint {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 9px;
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+        .settings-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 11px;
+        }
+        .settings-link:hover { text-decoration: underline; }
+
+        /* Model List */
+        .model-list {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            max-height: 230px;
+            overflow-y: auto;
+        }
+        .model-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 12px;
+            border-radius: 7px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            gap: 8px;
+        }
+        .model-option:hover {
+            border-color: var(--border);
+            background: rgba(0,212,255,0.02);
+        }
+        .model-option.active {
+            border-color: var(--primary);
+            background: var(--primary-dim);
+        }
+        .model-option-info { flex: 1; }
+        .model-option-name { font-size: 12px; font-weight: 600; display: block; }
+        .model-option-ctx { font-size: 9px; color: var(--text-dim); font-family: 'Share Tech Mono', monospace; }
+        .model-badge-free {
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 8px;
+            font-weight: 700;
+            background: rgba(0,255,136,0.08);
+            color: var(--success);
+            border: 1px solid rgba(0,255,136,0.15);
+            letter-spacing: 1px;
+        }
+        .model-badge-paid {
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 8px;
+            font-weight: 700;
+            background: rgba(123,97,255,0.08);
+            color: var(--accent);
+            border: 1px solid rgba(123,97,255,0.15);
+            letter-spacing: 1px;
+        }
+
+        .settings-toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 0;
+            font-size: 12px;
+        }
+        .toggle-switch {
+            width: 32px; height: 18px;
+            border-radius: 9px;
+            background: var(--border);
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .toggle-switch.active { background: var(--primary); }
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 14px; height: 14px;
+            border-radius: 50%;
+            background: white;
+            top: 2px; left: 2px;
+            transition: transform 0.3s;
+        }
+        .toggle-switch.active::after { transform: translateX(14px); }
+
+        .shortcut-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 0;
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+        kbd {
+            padding: 2px 9px;
+            border-radius: 5px;
+            border: 1px solid var(--border);
+            background: var(--bg-dark);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            color: var(--primary);
+        }
+
+        /* ============================================
+           TOAST
+           ============================================ */
+        .toast {
+            position: fixed;
+            top: 70px; right: 18px;
+            z-index: 999;
+            padding: 11px 18px;
+            border-radius: 9px;
+            border: 1px solid var(--primary);
+            background: rgba(13,19,33,0.96);
+            backdrop-filter: blur(20px);
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 12px;
+            box-shadow: var(--glow);
+            transform: translateX(130%);
+            transition: transform 0.4s ease;
+            max-width: 350px;
+        }
+        .toast.show { transform: translateX(0); }
+        .toast i { color: var(--primary); font-size: 14px; }
+
+        /* ============================================
+           RESPONSIVE
+           ============================================ */
+        @media (max-width: 1200px) {
+            .main-content { grid-template-columns: 1fr; }
+            .right-panel { display: none; }
+        }
+        @media (max-width: 768px) {
+            .app-container { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .top-bar-center { display: none; }
+            .quick-actions { grid-template-columns: 1fr; }
+            .window-controls { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================
+         BACKGROUND EFFECTS
+         ============================================ -->
+    <div class="bg-grid"></div>
+    <div class="bg-particles" id="particles"></div>
+    <div class="scan-line"></div>
+
+    <!-- ============================================
+         VOICE MODE MODAL
+         ============================================ -->
+    <div class="voice-modal" id="voiceModal">
+        <div class="voice-orb">
+            <div class="voice-orb-ring"></div>
+            <div class="voice-orb-ring"></div>
+            <div class="voice-orb-ring"></div>
+            <div class="voice-orb-inner"></div>
+        </div>
+        <div class="voice-text" id="voiceText">LISTENING...</div>
+        <div class="audio-visualizer">
+            <div class="audio-bar"></div>
+            <div class="audio-bar"></div>
+            <div class="audio-bar"></div>
+            <div class="audio-bar"></div>
+            <div class="audio-bar"></div>
+            <div class="audio-bar"></div>
+            <div class="audio-bar"></div>
+            <div class="audio-bar"></div>
+        </div>
+        <button class="voice-close" onclick="jarvis.closeVoiceMode()">END SESSION</button>
+    </div>
+
+    <!-- ============================================
+         SETTINGS PANEL
+         ============================================ -->
+    <div class="settings-overlay" id="settingsPanel">
+        <div class="settings-content">
+            <div class="settings-header">
+                <h2><i class="fas fa-cog"></i> JARVIS SETTINGS</h2>
+                <button class="settings-close" onclick="jarvis.toggleSettings()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- API Key -->
+            <div class="settings-section">
+                <div class="section-title">OPENROUTER API KEY</div>
+                <div class="api-key-row">
+                    <input type="password" id="apiKeyInput" class="settings-input"
+                           placeholder="sk-or-v1-xxxxxxxxxxxx">
+                    <button class="settings-btn primary" onclick="jarvis.saveApiKey()">
+                        <i class="fas fa-key"></i> Save
+                    </button>
+                </div>
+                <div class="settings-hint">
+                    <span id="keyStatus">
+                        <i class="fas fa-exclamation-circle" style="color:var(--accent2);"></i> Not configured
+                    </span>
+                    <a href="https://openrouter.ai/keys" target="_blank" class="settings-link">
+                        Get Free API Key →
+                    </a>
+                </div>
+                <button class="settings-btn secondary" onclick="jarvis.checkCredits()" style="margin-top:8px;">
+                    <i class="fas fa-coins"></i> Check Credits
+                </button>
+            </div>
+
+            <!-- Model Selection -->
+            <div class="settings-section">
+                <div class="section-title">AI MODEL</div>
+                <div id="modelList" class="model-list">
+                    <div class="model-option" style="justify-content:center;color:var(--text-dim);padding:20px;">
+                        <i class="fas fa-spinner fa-spin" style="margin-right:8px;"></i> Loading models...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Voice Settings -->
+            <div class="settings-section">
+                <div class="section-title">VOICE & AUDIO</div>
+                <div class="settings-toggle-row">
+                    <span>Auto-speak AI responses</span>
+                    <div class="toggle-switch" id="autoSpeakToggle" 
+                         onclick="this.classList.toggle('active'); jarvis.autoSpeak = this.classList.contains('active');">
+                    </div>
+                </div>
+                <div class="settings-toggle-row">
+                    <span>Sound effects</span>
+                    <div class="toggle-switch active" onclick="this.classList.toggle('active');"></div>
+                </div>
+                <div class="settings-toggle-row">
+                    <span>Wake word detection</span>
+                    <div class="toggle-switch" onclick="this.classList.toggle('active');"></div>
+                </div>
+            </div>
+
+            <!-- Keyboard Shortcuts -->
+            <div class="settings-section">
+                <div class="section-title">KEYBOARD SHORTCUTS</div>
+                <div class="shortcut-row"><kbd>Alt + J</kbd> <span>Show / Hide JARVIS</span></div>
+                <div class="shortcut-row"><kbd>Alt + V</kbd> <span>Voice Mode</span></div>
+                <div class="shortcut-row"><kbd>Alt + S</kbd> <span>Take Screenshot</span></div>
+                <div class="shortcut-row"><kbd>Enter</kbd> <span>Send Message</span></div>
+                <div class="shortcut-row"><kbd>Shift + Enter</kbd> <span>New Line</span></div>
+            </div>
+
+            <!-- About -->
+            <div class="settings-section" style="text-align:center; border:none; padding-bottom:20px;">
+                <div style="font-family:'Orbitron',sans-serif; font-size:11px; color:var(--primary); letter-spacing:2px; margin-bottom:4px;">
+                    J.A.R.V.I.S v4.2.1
+                </div>
+                <div style="font-size:10px; color:var(--text-dim);">
+                    Just A Rather Very Intelligent System
+                </div>
+                <div style="font-size:10px; color:var(--text-dim); margin-top:3px;">
+                    Powered by OpenRouter • 200+ AI Models
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         TOAST NOTIFICATION
+         ============================================ -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastText">Action completed</span>
+    </div>
+
+    <!-- ============================================
+         MAIN APPLICATION
+         ============================================ -->
+    <div class="app-container">
+
+        <!-- ==================== TOP BAR ==================== -->
+        <div class="top-bar">
+            <div class="logo-section">
+                <div class="logo-hex">
+                    <svg viewBox="0 0 40 40">
+                        <circle cx="20" cy="20" r="17" fill="none" stroke="rgba(0,212,255,0.25)" stroke-width="1" stroke-dasharray="3 3"/>
+                    </svg>
+                    <i class="fas fa-atom logo-icon"></i>
+                </div>
+                <div>
+                    <div class="logo-text">J.A.R.V.I.S</div>
+                    <div class="logo-version">v4.2.1 • NEURAL CORE ACTIVE</div>
+                </div>
+            </div>
+
+            <div class="top-bar-center">
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    <span>SYSTEM ONLINE</span>
+                </div>
+                <div class="status-indicator">
+                    <i class="fas fa-shield-alt" style="color:var(--success);font-size:11px;"></i>
+                    <span>ENCRYPTED</span>
+                </div>
+                <div class="status-indicator">
+                    <i class="fas fa-microchip" style="color:var(--primary);font-size:11px;"></i>
+                    <span id="topBarModel">OPENROUTER</span>
+                </div>
+            </div>
+
+            <div class="top-bar-right">
+                <button class="top-btn" onclick="jarvis.showToast('Search coming soon')">
+                    <i class="fas fa-search"></i>
+                </button>
+                <button class="top-btn">
+                    <i class="fas fa-bell"></i>
+                    <span class="badge">3</span>
+                </button>
+                <button class="top-btn" onclick="jarvis.toggleSettings()">
+                    <i class="fas fa-cog"></i>
+                </button>
+                <div class="user-avatar">ME</div>
+                <div class="window-controls">
+                    <button class="win-btn minimize" id="minimizeBtn" 
+                            onclick="window.electronAPI?.minimize()"></button>
+                    <button class="win-btn maximize" id="maximizeBtn" 
+                            onclick="window.electronAPI?.maximize()"></button>
+                    <button class="win-btn close-x" id="closeBtn" 
+                            onclick="window.electronAPI?.close()"></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SIDEBAR ==================== -->
+        <div class="sidebar">
+            <button class="nav-btn active" onclick="jarvis.setActiveNav(this)">
+                <i class="fas fa-comment-dots"></i>
+                <span class="nav-tooltip">Chat</span>
+            </button>
+            <button class="nav-btn" onclick="jarvis.setActiveNav(this)">
+                <i class="fas fa-brain"></i>
+                <span class="nav-tooltip">AI Models</span>
+            </button>
+            <button class="nav-btn" onclick="jarvis.setActiveNav(this)">
+                <i class="fas fa-code"></i>
+                <span class="nav-tooltip">Code Lab</span>
+            </button>
+            <button class="nav-btn" onclick="jarvis.setActiveNav(this)">
+                <i class="fas fa-image"></i>
+                <span class="nav-tooltip">Vision</span>
+            </button>
+            <button class="nav-btn" onclick="jarvis.setActiveNav(this)">
+                <i class="fas fa-terminal"></i>
+                <span class="nav-tooltip">Terminal</span>
+            </button>
+
+            <div class="nav-divider"></div>
+
+            <button class="nav-btn" onclick="jarvis.setActiveNav(this)">
+                <i class="fas fa-folder-open"></i>
+                <span class="nav-tooltip">Files</span>
+            </button>
+            <button class="nav-btn" onclick="jarvis.setActiveNav(this)">
+                <i class="fas fa-chart-line"></i>
+                <span class="nav-tooltip">Analytics</span>
+            </button>
+
+            <div class="nav-spacer"></div>
+
+            <button class="nav-btn" onclick="jarvis.openVoiceMode()">
+                <i class="fas fa-microphone"></i>
+                <span class="nav-tooltip">Voice Mode</span>
+            </button>
+            <button class="nav-btn" onclick="jarvis.toggleSettings()">
+                <i class="fas fa-sliders-h"></i>
+                <span class="nav-tooltip">Settings</span>
+            </button>
+        </div>
+
+        <!-- ==================== MAIN CONTENT ==================== -->
+        <div class="main-content">
+
+            <!-- ========== CHAT AREA ========== -->
+            <div class="chat-area">
+                <div class="chat-header">
+                    <div class="chat-header-left">
+                        <div class="ai-avatar-container">
+                            <div class="ai-avatar">
+                                <i class="fas fa-robot"></i>
+                            </div>
+                            <div class="ai-status-ring"></div>
+                        </div>
+                        <div>
+                            <div class="chat-title">NEURAL CHAT</div>
+                            <div class="chat-subtitle" id="chatSubtitle">
+                                Model: <span id="headerModelName">Gemini 2.0 Flash</span> • OpenRouter
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-header-actions">
+                        <button class="header-btn" onclick="jarvis.openVoiceMode()">
+                            <i class="fas fa-microphone"></i> Voice
+                        </button>
+                        <button class="header-btn" onclick="jarvis.showToast('Chat exported!')">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                        <button class="header-btn" onclick="jarvis.clearChat()">
+                            <i class="fas fa-trash-alt"></i> Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Messages -->
+                <div class="messages-container" id="messagesContainer">
+                    <div class="welcome-section" id="welcomeSection">
+                        <div class="welcome-orb">
+                            <i class="fas fa-atom"></i>
+                        </div>
+                        <div class="welcome-title">WELCOME BACK, SIR</div>
+                        <div class="welcome-sub">All systems operational. How may I assist you?</div>
+                        <div class="welcome-api-hint" id="apiHint">
+                            ⚠️ Configure your OpenRouter API key in <a href="#" onclick="jarvis.toggleSettings(); return false;" style="color:var(--primary);">Settings</a> for full AI capabilities
+                        </div>
+                        <div class="quick-actions">
+                            <div class="quick-action" onclick="jarvis.sendQuickAction('Open Chrome and search for latest AI news')">
+                                <div class="quick-action-icon">🌐</div>
+                                <div class="quick-action-title">Web Search</div>
+                                <div class="quick-action-desc">Browse & search the web</div>
+                            </div>
+                            <div class="quick-action" onclick="jarvis.sendQuickAction('Write a Python function to sort a list using merge sort')">
+                                <div class="quick-action-icon">💻</div>
+                                <div class="quick-action-title">Code Assistant</div>
+                                <div class="quick-action-desc">Write & debug code</div>
+                            </div>
+                            <div class="quick-action" onclick="jarvis.sendQuickAction('Set volume to 50 and take a screenshot')">
+                                <div class="quick-action-icon">🎛️</div>
+                                <div class="quick-action-title">PC Control</div>
+                                <div class="quick-action-desc">Volume, apps, system</div>
+                            </div>
+                            <div class="quick-action" onclick="jarvis.sendQuickAction('Explain quantum computing in simple terms')">
+                                <div class="quick-action-icon">🧠</div>
+                                <div class="quick-action-title">Knowledge</div>
+                                <div class="quick-action-desc">Ask anything</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="input-area">
+                    <div class="input-wrapper">
+                        <div class="input-left-actions">
+                            <button class="input-btn" onclick="jarvis.showToast('File upload coming soon')">
+                                <i class="fas fa-paperclip"></i>
+                            </button>
+                            <button class="input-btn" onclick="jarvis.openVoiceMode()">
+                                <i class="fas fa-microphone"></i>
+                            </button>
+                        </div>
+                        <textarea class="chat-input" id="chatInput" 
+                                  placeholder="Ask JARVIS anything... (Enter to send, Shift+Enter for new line)" 
+                                  rows="1"></textarea>
+                        <button class="send-btn" id="sendBtn">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                    <div class="input-footer">
+                        <button class="model-selector" onclick="jarvis.toggleSettings()">
+                            <i class="fas fa-microchip"></i>
+                            <span id="modelName">Gemini Flash (Free)</span>
+                            <i class="fas fa-chevron-down" style="font-size:8px;"></i>
+                        </button>
+                        <span class="char-count" id="charCount">0 / 4000</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== RIGHT PANEL ========== -->
+            <div class="right-panel">
+                <div class="panel-header">
+                    <div class="panel-title">SYSTEM MONITOR</div>
+                    <button class="top-btn" style="width:26px;height:26px;font-size:11px;"
+                            onclick="jarvis.showToast('Panel expanded')">
+                        <i class="fas fa-expand-alt"></i>
+                    </button>
+                </div>
+
+                <div class="panel-tabs">
+                    <button class="panel-tab active" onclick="jarvis.setActiveTab(this)">STATUS</button>
+                    <button class="panel-tab" onclick="jarvis.setActiveTab(this)">ACTIVITY</button>
+                    <button class="panel-tab" onclick="jarvis.setActiveTab(this)">SKILLS</button>
+                </div>
+
+                <div class="panel-content">
+                    <!-- Stats -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">CPU LOAD</div>
+                            <div class="stat-value" id="cpuValue">--</div>
+                            <div class="stat-bar">
+                                <div class="stat-bar-fill" id="cpuBar" style="width:0%;"></div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">MEMORY</div>
+                            <div class="stat-value" id="memValue">--</div>
+                            <div class="stat-bar">
+                                <div class="stat-bar-fill" id="memBar" style="width:0%;"></div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">TOKENS</div>
+                            <div class="stat-value">--</div>
+                            <div class="stat-bar">
+                                <div class="stat-bar-fill" style="width:0%;"></div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">UPTIME</div>
+                            <div class="stat-value" id="uptimeValue">--</div>
+                            <div class="stat-bar">
+                                <div class="stat-bar-fill" style="width:90%;background:linear-gradient(90deg,var(--success),var(--primary));"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Neural Activity -->
+                    <div class="neural-section">
+                        <div class="section-title">NEURAL ACTIVITY</div>
+                        <svg class="neural-wave" id="neuralWave" viewBox="0 0 300 60">
+                            <path d="" stroke="url(#waveGrad)" stroke-width="2" fill="none" id="wavePath"/>
+                            <defs>
+                                <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" style="stop-color:var(--primary);stop-opacity:0.15"/>
+                                    <stop offset="50%" style="stop-color:var(--primary);stop-opacity:1"/>
+                                    <stop offset="100%" style="stop-color:var(--accent);stop-opacity:0.15"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+
+                    <!-- Activity Log -->
+                    <div class="neural-section">
+                        <div class="section-title">RECENT ACTIVITY</div>
+                        <div class="activity-log">
+                            <div class="log-entry">
+                                <div class="log-icon success"><i class="fas fa-check"></i></div>
+                                <div>
+                                    <div class="log-text">Neural core initialized</div>
+                                    <div class="log-time">Just now</div>
+                                </div>
+                            </div>
+                            <div class="log-entry">
+                                <div class="log-icon info"><i class="fas fa-plug"></i></div>
+                                <div>
+                                    <div class="log-text">OpenRouter connected</div>
+                                    <div class="log-time">Just now</div>
+                                </div>
+                            </div>
+                            <div class="log-entry">
+                                <div class="log-icon success"><i class="fas fa-shield-alt"></i></div>
+                                <div>
+                                    <div class="log-text">Security protocols active</div>
+                                    <div class="log-time">1 min ago</div>
+                                </div>
+                            </div>
+                            <div class="log-entry">
+                                <div class="log-icon warning"><i class="fas fa-microphone"></i></div>
+                                <div>
+                                    <div class="log-text">Voice engine standby</div>
+                                    <div class="log-time">1 min ago</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Capabilities -->
+                    <div class="neural-section">
+                        <div class="section-title">CAPABILITIES</div>
+                        <div class="capabilities">
+                            <div class="capability" onclick="jarvis.sendQuickAction('Help me write Python code')">
+                                <div class="cap-icon blue"><i class="fas fa-code"></i></div>
+                                <div class="cap-info">
+                                    <div class="cap-name">Code Generation</div>
+                                    <div class="cap-desc">Write & debug any language</div>
+                                </div>
+                                <i class="fas fa-chevron-right" style="color:var(--text-dim);font-size:9px;"></i>
+                            </div>
+                            <div class="capability" onclick="jarvis.sendQuickAction('Open Chrome, Notepad, and Calculator')">
+                                <div class="cap-icon purple"><i class="fas fa-desktop"></i></div>
+                                <div class="cap-info">
+                                    <div class="cap-name">PC Control</div>
+                                    <div class="cap-desc">Apps, volume, power</div>
+                                </div>
+                                <i class="fas fa-chevron-right" style="color:var(--text-dim);font-size:9px;"></i>
+                            </div>
+                            <div class="capability" onclick="jarvis.sendQuickAction('Search Google for latest technology trends 2025')">
+                                <div class="cap-icon green"><i class="fas fa-globe"></i></div>
+                                <div class="cap-info">
+                                    <div class="cap-name">Web Search</div>
+                                    <div class="cap-desc">Google, YouTube, websites</div>
+                                </div>
+                                <i class="fas fa-chevron-right" style="color:var(--text-dim);font-size:9px;"></i>
+                            </div>
+                            <div class="capability" onclick="jarvis.openVoiceMode()">
+                                <div class="cap-icon orange"><i class="fas fa-microphone"></i></div>
+                                <div class="cap-info">
+                                    <div class="cap-name">Voice Control</div>
+                                    <div class="cap-desc">Hands-free operation</div>
+                                </div>
+                                <i class="fas fa-chevron-right" style="color:var(--text-dim);font-size:9px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ============================================
+         SCRIPTS
+         ============================================ -->
+    <script src="renderer.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,17 @@
+fastapi==0.115.12
+uvicorn==0.34.3
+websockets==15.0.1
+pyttsx3==2.98
+SpeechRecognition==3.14.2
+pyaudio==0.2.14
+psutil==7.0.0
+pyautogui==0.9.54
+screen-brightness-control==0.22.0
+pycaw==20240210
+comtypes==1.4.8
+pillow==11.2.1
+requests==2.32.3
+pyperclip==1.9.0
+pywhatkit==5.4
+wikipedia==1.4.0
+numpy==1.21.6
